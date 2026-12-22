@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MonAI</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101522;
+  color: white;
+}
+
+header {
+  padding: 20px;
+  background: #192238;
+  font-size: 25px;
+  font-weight: bold;
+}
+
+main {
+  max-width: 700px;
+  margin: 30px auto;
+  padding: 15px;
+}
+
+#chat {
+  background: #192238;
+  border-radius: 15px;
+  padding: 20px;
+  min-height: 350px;
+}
+
+form {
+  display: flex;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+input {
+  flex: 1;
+  padding: 15px;
+  border-radius: 10px;
+  border: none;
+  min-width: 0;
+}
+
+button {
+  background: #536dfe;
+  color: white;
+  border: none;
+  padding: 15px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.message {
+  margin: 12px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+
+<body>
+<header>🤖 MonAI</header>
+
+<main>
+<div id="chat" aria-live="polite">
+<p>Bonjour ! Je suis MonAI. Comment puis-je t'aider ?</p>
+</div>
+
+<form id="form">
+<input id="message" placeholder="Écris ton message..." required>
+<button id="send">Envoyer</button>
+</form>
+</main>
+
+<script>
+const form = document.getElementById("form");
+const input = document.getElementById("message");
+const chat = document.getElementById("chat");
+const send = document.getElementById("send");
+
+function addMessage(name, text) {
+  const p = document.createElement("p");
+  p.className = "message";
+  const strong = document.createElement("strong");
+  strong.textContent = name + " : ";
+  p.append(strong, document.createTextNode(text));
+  chat.appendChild(p);
+}
+
+form.addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const message = input.value.trim();
+  if (!message) return;
+
+  addMessage("Toi", message);
+  input.value = "";
+  send.disabled = true;
+
+  const waiting = document.createElement("p");
+  waiting.className = "message";
+  waiting.textContent = "MonAI réfléchit...";
+  chat.appendChild(waiting);
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message})
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Erreur du serveur");
+    }
+
+    waiting.textContent = "MonAI : " + (data.reply || "Aucune réponse reçue.");
+  } catch (error) {
+    waiting.textContent = "Erreur : " + error.message;
+  } finally {
+    send.disabled = false;
+    input.focus();
+  }
+});
+</script>
+</body>
+</html>
